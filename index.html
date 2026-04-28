@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Community V2 — P0 Requirements</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f; --surface: #161616; --surface-2: #1e1e1e;
+    --border: #2a2a2a; --border-active: #3d3d3d;
+    --text: #e8e8e8; --text-muted: #6b6b6b; --text-dim: #9a9a9a;
+    --accent: #f0a500; --accent-dim: rgba(240,165,0,0.10); --accent-border: rgba(240,165,0,0.28);
+    --green: #2eb872; --red: #e05252; --blue: #4d9de0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+  .header { border-bottom: 1px solid var(--border); padding: 22px 40px 18px; display: flex; justify-content: space-between; align-items: flex-end; position: sticky; top: 0; background: var(--bg); z-index: 100; }
+  .doc-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+  .doc-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .doc-title span { color: var(--accent); }
+  .header-meta { display: flex; gap: 10px; align-items: center; }
+  .meta-chip { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-muted); padding: 3px 9px; border: 1px solid var(--border); border-radius: 3px; }
+  .meta-chip.live { border-color: var(--accent-border); color: var(--accent); background: var(--accent-dim); }
+
+  .layout { display: flex; min-height: calc(100vh - 63px); }
+
+  .sidebar { width: 210px; flex-shrink: 0; border-right: 1px solid var(--border); padding: 20px 0; position: sticky; top: 63px; height: calc(100vh - 63px); overflow-y: auto; }
+  .sidebar-section { margin-bottom: 18px; }
+  .sidebar-label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); padding: 0 16px; margin-bottom: 5px; }
+  .sidebar-link { display: flex; align-items: center; gap: 7px; padding: 6px 16px; cursor: pointer; color: var(--text-dim); font-size: 12.5px; transition: all 0.14s; border-left: 2px solid transparent; }
+  .sidebar-link:hover { color: var(--text); background: var(--surface); }
+  .sidebar-link.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-dim); }
+  .sidebar-link .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; opacity: 0.6; }
+  .p0-count { margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 10px; background: var(--surface-2); padding: 1px 5px; border-radius: 3px; color: var(--text-muted); }
+
+  .main { flex: 1; padding: 34px 44px; max-width: 940px; }
+
+  .section { margin-bottom: 48px; display: none; }
+  .section.visible { display: block; }
+
+  .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .section-number { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-muted); width: 24px; }
+  .section-title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .section-tag { font-family: 'IBM Plex Mono', monospace; font-size: 10px; padding: 2px 8px; border-radius: 3px; background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); margin-left: auto; white-space: nowrap; }
+
+  .flow-card { border: 1px solid var(--border); border-radius: 5px; margin-bottom: 10px; overflow: hidden; transition: border-color 0.18s; }
+  .flow-card:hover { border-color: var(--border-active); }
+  .flow-header { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; background: var(--surface); user-select: none; }
+  .flow-header:hover { background: var(--surface-2); }
+  .flow-id { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-muted); width: 90px; flex-shrink: 0; }
+  .flow-name { font-size: 13px; font-weight: 500; color: var(--text); flex: 1; }
+  .badge { font-family: 'IBM Plex Mono', monospace; font-size: 9px; padding: 2px 6px; border-radius: 2px; font-weight: 600; letter-spacing: 0.07em; white-space: nowrap; }
+  .bp0 { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); }
+  .bcrit { background: rgba(224,82,82,0.1); color: var(--red); border: 1px solid rgba(224,82,82,0.24); }
+  .bsec { background: rgba(77,157,224,0.08); color: var(--blue); border: 1px solid rgba(77,157,224,0.22); }
+  .chevron { color: var(--text-muted); font-size: 11px; transition: transform 0.18s; flex-shrink: 0; }
+  .flow-card.open .chevron { transform: rotate(90deg); }
+  .flow-body { display: none; padding: 0 14px 14px; background: var(--surface); border-top: 1px solid var(--border); }
+  .flow-card.open .flow-body { display: block; }
+
+  .req-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+  .req-table th { font-family: 'IBM Plex Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .req-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text-dim); line-height: 1.5; }
+  .req-table tr:last-child td { border-bottom: none; }
+  .req-table tr:hover td { background: rgba(255,255,255,0.015); }
+  .req-id { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--accent); white-space: nowrap; width: 80px; }
+  .req-desc { color: var(--text); }
+
+  .state-machine { margin-top: 12px; padding: 11px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); line-height: 2; }
+  .st { color: var(--green); font-weight: 500; }
+  .ar { color: var(--text-muted); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 32px; }
+  .stat-card { border: 1px solid var(--border); border-radius: 5px; padding: 14px 16px; background: var(--surface); }
+  .stat-number { font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; color: var(--accent); line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+  .overview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 26px; }
+  .overview-card { border: 1px solid var(--border); border-radius: 5px; padding: 13px 15px; background: var(--surface); cursor: pointer; transition: border-color 0.18s, background 0.18s; }
+  .overview-card:hover { border-color: var(--accent-border); background: var(--accent-dim); }
+  .ov-domain { font-family: 'IBM Plex Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); margin-bottom: 4px; }
+  .ov-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+  .ov-count { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--accent); }
+
+  .mission-block { border-left: 3px solid var(--accent); padding: 11px 15px; background: var(--accent-dim); border-radius: 0 4px 4px 0; margin-bottom: 24px; font-size: 13px; color: var(--text-dim); line-height: 1.7; }
+  .mission-block strong { color: var(--text); }
+
+  .constraint-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+  .constraint-item { display: flex; align-items: flex-start; gap: 9px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; font-size: 12px; color: var(--text-dim); }
+  .ci-icon { font-size: 12px; margin-top: 1px; flex-shrink: 0; }
+
+  .role-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 11.5px; }
+  .role-table th { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .role-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--text-dim); }
+  .role-table tr:last-child td { border-bottom: none; }
+  .chk { color: var(--green); font-weight: 500; }
+  .crs { color: var(--red); opacity: 0.4; }
+  .prt { color: var(--accent); }
+
+  .footnote { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--border); font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-muted); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="doc-label">Product Requirements · Community V2</div>
+    <div class="doc-title">P0 <span>Must-Have</span> Flows & Features</div>
+  </div>
+  <div class="header-meta">
+    <div class="meta-chip">Target: July 30</div>
+    <div class="meta-chip">Source: Master PRD + All Feature PRDs</div>
+    <div class="meta-chip live">P0 Only · Complete</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <div class="sidebar-link active" onclick="show('overview',this)"><div class="dot"></div>Overview & Scope</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Meetings Domain</div>
+      <div class="sidebar-link" onclick="show('mtg',this)"><div class="dot"></div>1. Meeting Management<span class="p0-count">10</span></div>
+      <div class="sidebar-link" onclick="show('agenda',this)"><div class="dot"></div>2. Agenda Management<span class="p0-count">12</span></div>
+      <div class="sidebar-link" onclick="show('minutes',this)"><div class="dot"></div>3. Minutes & Approvals<span class="p0-count">6</span></div>
+      <div class="sidebar-link" onclick="show('voting',this)"><div class="dot"></div>4. Voting & Roll Call<span class="p0-count">7</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Policy Domain</div>
+      <div class="sidebar-link" onclick="show('policy',this)"><div class="dot"></div>5. Policy Management<span class="p0-count">27</span></div>
+      <div class="sidebar-link" onclick="show('dist',this)"><div class="dot"></div>6. Policy Distribution<span class="p0-count">5</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Content Domain</div>
+      <div class="sidebar-link" onclick="show('library',this)"><div class="dot"></div>7. Doc Library & Packet<span class="p0-count">13</span></div>
+      <div class="sidebar-link" onclick="show('search',this)"><div class="dot"></div>8. Search<span class="p0-count">8</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Portal & Admin</div>
+      <div class="sidebar-link" onclick="show('portal',this)"><div class="dot"></div>9. Public Portal<span class="p0-count">15</span></div>
+      <div class="sidebar-link" onclick="show('access',this)"><div class="dot"></div>10. Admin & Access Control<span class="p0-count">24</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Cross-Cutting</div>
+      <div class="sidebar-link" onclick="show('video',this)"><div class="dot"></div>11. Video Integration<span class="p0-count">5</span></div>
+      <div class="sidebar-link" onclick="show('platform',this)"><div class="dot"></div>12. Platform & Security<span class="p0-count">5</span></div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- OVERVIEW -->
+    <div id="overview" class="section visible">
+      <div class="section-header"><span class="section-number">00</span><span class="section-title">Overview & Scope</span></div>
+      <div class="mission-block"><strong>Community V2 replaces BoardDocs (Lotus Notes/Domino) and Community v1 (.NET/React)</strong> with a unified modern platform serving ~5,000 public-sector organizations. Full meeting management, agenda workflows, voting, policy governance, document library, and citizen transparency. P0 = must ship.</div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-number">137</div><div class="stat-label">Total P0 requirements across all domains</div></div>
+        <div class="stat-card"><div class="stat-number">12</div><div class="stat-label">Domains with P0 requirements</div></div>
+        <div class="stat-card"><div class="stat-number">35</div><div class="stat-label">P0s in Meetings domain</div></div>
+        <div class="stat-card"><div class="stat-number">32</div><div class="stat-label">P0s in Policy domain</div></div>
+      </div>
+      <div class="overview-grid">
+        <div class="overview-card" onclick="show('mtg',null)"><div class="ov-domain">Domain 1</div><div class="ov-title">Meeting Management</div><div class="ov-count">MTG-001–010 · 10 P0</div></div>
+        <div class="overview-card" onclick="show('agenda',null)"><div class="ov-domain">Domain 2</div><div class="ov-title">Agenda Management</div><div class="ov-count">AGN-001–012 · 12 P0</div></div>
+        <div class="overview-card" onclick="show('minutes',null)"><div class="ov-domain">Domain 3</div><div class="ov-title">Minutes & Approvals</div><div class="ov-count">MIN-001–006 · 6 P0</div></div>
+        <div class="overview-card" onclick="show('voting',null)"><div class="ov-domain">Domain 4</div><div class="ov-title">Voting & Roll Call</div><div class="ov-count">VOT-001–007 · 7 P0</div></div>
+        <div class="overview-card" onclick="show('policy',null)"><div class="ov-domain">Domain 5</div><div class="ov-title">Policy Management</div><div class="ov-count">POL-001–008, 020–024, 028–030, 035–039, 045–046, 050–052, 054–056, 059–061 · 27 P0</div></div>
+        <div class="overview-card" onclick="show('dist',null)"><div class="ov-domain">Domain 6</div><div class="ov-title">Policy Distribution</div><div class="ov-count">DIST-001–005 · 5 P0</div></div>
+        <div class="overview-card" onclick="show('library',null)"><div class="ov-domain">Domain 7</div><div class="ov-title">Doc Library & Packet</div><div class="ov-count">LIB-001–005, GOAL-001, GOAL-005, PKT-001–003, NEWS-001–004 · 13 P0</div></div>
+        <div class="overview-card" onclick="show('search',null)"><div class="ov-domain">Domain 8</div><div class="ov-title">Search</div><div class="ov-count">SRCH-001–007, 012–013 · 8 P0</div></div>
+        <div class="overview-card" onclick="show('portal',null)"><div class="ov-domain">Domain 9</div><div class="ov-title">Public Portal</div><div class="ov-count">PUB-001–007, 013–016, 031–034, 063–064, 069 · 15 P0</div></div>
+        <div class="overview-card" onclick="show('access',null)"><div class="ov-domain">Domain 10</div><div class="ov-title">Admin & Access Control</div><div class="ov-count">ADM-001–009, 011–017, 019–028, 054–057, 060–061, 064–066 · 24 P0</div></div>
+        <div class="overview-card" onclick="show('video',null)"><div class="ov-domain">Domain 11</div><div class="ov-title">Video Integration</div><div class="ov-count">VID-001–005 · 5 P0</div></div>
+        <div class="overview-card" onclick="show('platform',null)"><div class="ov-domain">Domain 12</div><div class="ov-title">Platform & Security</div><div class="ov-count">PLT-AUTH, SEC, AUDIT, RT, WCAG · 5 P0</div></div>
+      </div>
+      <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:7px;">Non-Negotiable Cross-Cutting Constraints</div>
+      <div class="constraint-list">
+        <div class="constraint-item"><span class="ci-icon">🔒</span>Centralized AuthorizationService on 100% of state-mutating API endpoints. Zero client-only permission gates (Pattern G elimination).</div>
+        <div class="constraint-item"><span class="ci-icon">🔐</span>SAML SSO + local auth fallback (bcrypt/argon2). OAuth 2.0/OIDC with PKCE. HttpOnly cookie token storage. Session timeout + keepalive. Zero plaintext passwords anywhere.</div>
+        <div class="constraint-item"><span class="ci-icon">♿</span>WCAG 2.1 AA on all public portal pages and generated documents. axe-core in CI (enabled). No legacy textmenu.js custom keyboard overlay recreated.</div>
+        <div class="constraint-item"><span class="ci-icon">🛡️</span>Security baseline: CSRF, parameterized DB, DOMPurify on all user content, no secrets in code, rate-limited login, secret scanning in CI.</div>
+        <div class="constraint-item"><span class="ci-icon">📝</span>Audit log: all auth attempts, role/permission changes, meeting CRUD, agenda/minutes publish, all status transitions, 100% config change coverage.</div>
+        <div class="constraint-item"><span class="ci-icon">🔄</span>WebSocket/SSE for live meeting state. Cache TTL ≠ lock TTL (MAP-16461 fix). emoveLock typo fixed. isDirty cleared only on server confirmation across all editors.</div>
+        <div class="constraint-item"><span class="ci-icon">📵</span>Zero authenticated UI elements in anonymous responses. Server-side enforcement — UI-only hiding is a security defect.</div>
+      </div>
+    </div>
+
+    <!-- 1. MEETING MANAGEMENT -->
+    <div id="mtg" class="section">
+      <div class="section-header"><span class="section-number">01</span><span class="section-title">Meeting Management</span><span class="section-tag">MTG-001–010 · 10 P0</span></div>
+      <div class="mission-block">Create, schedule, publish, and manage meetings across committees. Server-authoritative state machine. Templates, selective duplication, 5-tab list view, committee-scoped filtering, release visibility gate, featured packet toggle, past-meeting guard.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">MTG-001</span><span class="flow-name">Meeting CRUD</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">MTG-001</td><td class="req-desc">Meeting CRUD: name, date (YYYYMMDD), type, committee assignment.</td><td>Appears in list for assigned committee. Dates parse correctly. Unparseable dates hidden fail-closed for non-super users.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">MTG-002</span><span class="flow-name">Meeting Status State Machine</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body">
+          <div class="state-machine"><span class="st">draft</span><span class="ar"> ──[publish]──▶ </span><span class="st">active</span><span class="ar"> ──[unpublish]──▶ </span><span class="st">draft</span><br><span class="st">template</span><span class="ar"> ──[duplicate only]──▶ </span><span class="st">draft</span><br><span class="st">{draft, active, template}</span><span class="ar"> ──[delete]──▶ </span><span class="st">deleted</span><span class="ar"> (terminal · soft-delete)</span></div>
+          <table class="req-table" style="margin-top:10px"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+            <tr><td class="req-id">MTG-002</td><td class="req-desc">Server-validated state machine. No other transitions allowed.</td><td>Past-date warning on active→draft. makeActive returns validation errors, not silent accept. Server is sole authority.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">MTG-003–004</span><span class="flow-name">Templates & Selective Duplication</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">MTG-003</td><td class="req-desc">Create meeting templates. Instantiate new drafts via duplication wizard.</td><td>All selected categories/items duplicated; unselected excluded. Always lands as draft.</td></tr>
+          <tr><td class="req-id">MTG-004</td><td class="req-desc">Duplication modal: per-category checkboxes (toggling category toggles all children). Optional attachment inclusion. Double-click prevention.</td><td>Category toggle cascades to children. Attachment duplication is opt-in.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">MTG-005–006</span><span class="flow-name">Committee Filtering & 5-Tab List View</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">MTG-005</td><td class="req-desc">All meeting lists filtered by currently selected committee. Committee ID injected automatically on every API call.</td><td>Switching committees triggers full data reload. No manual committeeId passing per call.</td></tr>
+          <tr><td class="req-id">MTG-006</td><td class="req-desc">5 tabs: Active (default, year-grouped accordion), Draft (flat, date-sorted), Template (flat, name-only), My Items, Workflow. Each tab has its own endpoint.</td><td>Track changes enabled only for Draft and My Items tabs.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">MTG-007–010</span><span class="flow-name">Release Visibility, Featured Toggle, Edit Guard, Publish</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">MTG-007</td><td class="req-desc">Configurable days-before-meeting-date visibility gate (meetingRelease). -1 = always visible. Per-board setting.</td><td>Super users and committee members always see all meetings. Unparseable dates hidden fail-closed.</td></tr>
+          <tr><td class="req-id">MTG-008</td><td class="req-desc">Toggle meeting as "featured" for public portal home. One featured meeting per committee at a time.</td><td>Setting new featured auto-un-features previous.</td></tr>
+          <tr><td class="req-id">MTG-009</td><td class="req-desc">Confirmation dialog before editing a past-dated meeting.</td><td>Guard bypassed only in My Items view.</td></tr>
+          <tr><td class="req-id">MTG-010</td><td class="req-desc">Publish (draft→active) and unpublish (active→draft). Past-date warning on publish.</td><td>Published meeting becomes visible per release window. Unpublish removes from public portal immediately.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 2. AGENDA MANAGEMENT -->
+    <div id="agenda" class="section">
+      <div class="section-header"><span class="section-number">02</span><span class="section-title">Agenda Management</span><span class="section-tag">AGN-001–012 · 12 P0</span></div>
+      <div class="mission-block">Category + item CRUD, drag-and-drop sorting, 4 numbering schemes, action types, 3-tier content visibility (server-enforced), item workflow, inline editing, document locking, rich text with track changes, per-tier file attachments.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">AGN-001–005</span><span class="flow-name">Item CRUD, Categories, Sorting, Numbering, Action Types</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">AGN-001</td><td class="req-desc">Agenda item CRUD: subject, action type, category, 3-tier content bodies.</td><td>Save returns {agendaitemid, workflowaction, notifychange}.</td></tr>
+          <tr><td class="req-id">AGN-002</td><td class="req-desc">Category CRUD with cascading delete. Orphaned items auto-assigned to first remaining category.</td><td>Delete confirmation shows item count. No orphaned items.</td></tr>
+          <tr><td class="req-id">AGN-003</td><td class="req-desc">Drag-and-drop sorting within/across categories. Category headers draggable. Auto-saves on drop. Publishers only.</td><td>Sub-100ms feedback with 200+ items. Only current-meeting IDs accepted in order string.</td></tr>
+          <tr><td class="req-id">AGN-004</td><td class="req-desc">4 numbering styles: none, double-decimal (1.01), decimal-decimal (1.1), A.1. Updates on reorder.</td><td>Letters support up to 52 items (A–Z, AA–ZZ).</td></tr>
+          <tr><td class="req-id">AGN-005</td><td class="req-desc">Action types: Action, Action (Consent), Minutes, Good News, Information, Discussion, Reports, Procedural, Presentation. Multiple types per item supported.</td><td>Consent items get type-consent + type-action classes. Multiple types serialized correctly.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">AGN-006–007</span><span class="flow-name">3-Tier File Visibility & Item Workflow</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body">
+          <div class="state-machine"><span class="st">Draft</span><span class="ar"> ──[submit]──▶ </span><span class="st">Submitted</span><span class="ar"> ──[approve]──▶ </span><span class="st">Approved</span><br><span class="st">Submitted</span><span class="ar"> ──[reject]──▶ </span><span class="st">Draft</span><span class="ar"> (with comments)</span><span class="ar"> · Actions: save · submit · approve · reject · route · force-approve</span></div>
+          <table class="req-table" style="margin-top:10px"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+            <tr><td class="req-id">AGN-006</td><td class="req-desc">3-tier file visibility: public/admin/executive. Independent upload zone and file ordering per tier (FileOrderPublic/Admin/Exec). Server-side enforcement via middleware.</td><td>Executive files return 403 for unauthorized users on direct URL. Anonymous uploads rejected 401. PublisherAdmin has no executive-tier access. Reordering one tier never affects others.</td></tr>
+            <tr><td class="req-id">AGN-007</td><td class="req-desc">6-action item workflow. requireapproval=1 (action items only) vs =2 (all items). Configurable per board.</td><td>Items below threshold proceed without explicit approval. Force-approve available as publisher escape hatch.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">AGN-008–012</span><span class="flow-name">Inline Editing, Unsaved Changes, Locking, Rich Text, Attachments</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">AGN-008</td><td class="req-desc">Inline editing for category names and item subjects. Enter saves, Escape cancels, blur saves. Newlines stripped.</td><td>No modal required for rename. Server confirms save.</td></tr>
+          <tr><td class="req-id">AGN-009</td><td class="req-desc">Unsaved changes guard on navigation and tab close. isDirty cleared only on server confirmation — never on dispatch.</td><td>No silent data loss on any navigation path. Edits during in-flight save preserved.</td></tr>
+          <tr><td class="req-id">AGN-010</td><td class="req-desc">Session-UUID document locking. Multi-tab detection. Synchronous acquisition. Batched renewal. Server-side TTL. Cache TTL ≠ lock TTL (MAP-16461 fix).</td><td>Lock released on all exit paths. No orphaned locks. Integration test for rapid edit-navigate cycle.</td></tr>
+          <tr><td class="req-id">AGN-011</td><td class="req-desc">CKEditor per content tier. Track changes active by default in draft meetings. Auto-activates on ICE markers. Save blocked with unresolved ICE markup in active meeting.</td><td>Multiple editor instances fully independent. Existing instances destroyed before creating new on same DOM target.</td></tr>
+          <tr><td class="req-id">AGN-012</td><td class="req-desc">File attachments per item by tier. Independent file ordering per tier. Combined PDF generation from public attachments in current sort order.</td><td>Auth required for all uploads. Reordering one tier never affects others.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 3. MINUTES & APPROVALS -->
+    <div id="minutes" class="section">
+      <div class="section-header"><span class="section-number">03</span><span class="section-title">Minutes & Approvals</span><span class="section-tag">MIN-001–006 · 6 P0</span></div>
+      <div class="mission-block">Generate from agenda, edit with locking, multi-tier approval workflow, server-validated status state machine, public release flag. Fixing v1 data-loss bugs (emoveLock typo, premature isDirty reset) is a hard P0 requirement.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">MIN-001–003</span><span class="flow-name">Generation, Editor, Release Flag</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">MIN-001</td><td class="req-desc">Generate minutes from agenda. All items in agenda order. Regenerating overwrites with confirmation.</td><td>Minutes body mirrors agenda structure. Vote results from VOT domain embedded.</td></tr>
+          <tr><td class="req-id">MIN-002</td><td class="req-desc">CKEditor with dedicated minutes config. Saves HTML and plain text. Document lock acquired on open.</td><td>Lock acquired before editor accepts input. isDirty cleared only on server confirmation.</td></tr>
+          <tr><td class="req-id">MIN-003</td><td class="req-desc">MinutesReleased flag controls public portal visibility.</td><td>Minutes link absent on public portal until released. Public view excludes admin/executive tier.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">MIN-004–006</span><span class="flow-name">Status Lifecycle, Locking Fix, Multi-Tier Approval</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body">
+          <div class="state-machine"><span class="st">Draft(1)</span><span class="ar"> ──[submit]──▶ </span><span class="st">Pending(2)</span><span class="ar"> ──[all tiers approve]──▶ </span><span class="st">Approved(3)</span><span class="ar"> ──[adopt]──▶ </span><span class="st">Adopted(4)</span><span class="ar"> ──[release]──▶ </span><span class="st">Published(10)</span><br><span class="st">Pending(2)</span><span class="ar"> ──[deny]──▶ </span><span class="st">Denied(5)</span><span class="ar"> ──(auto)──▶ </span><span class="st">Draft(1)</span><span class="ar"> with denial comments</span></div>
+          <table class="req-table" style="margin-top:10px"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+            <tr><td class="req-id">MIN-004</td><td class="req-desc">Formal server-validated state machine. Never optimistic.</td><td>Invalid transitions return {code: "INVALID_TRANSITION", from, to, message}. Every transition logged: timestamp, user, from/to-status, optional comments.</td></tr>
+            <tr><td class="req-id">MIN-005</td><td class="req-desc">Lock ID: {meetingId}_MINUTES. Fixes v1 emoveLock typo. Cache TTL ≠ lock TTL (MAP-16461 fix).</td><td>Lock released on all exit paths. emoveLock bug does not recur.</td></tr>
+            <tr><td class="req-id">MIN-006</td><td class="req-desc">Multi-tier approval: Tier-1 → Tier-2 notification chain. Denial returns to Draft with comments. Force-approve escape hatch for publishers.</td><td>Admin warning if a tier has no active approvers. Tier-2 notified only after Tier-1 completes.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. VOTING & ROLL CALL -->
+    <div id="voting" class="section">
+      <div class="section-header"><span class="section-number">04</span><span class="section-title">Voting & Roll Call</span><span class="section-tag">VOT-001–007 · 7 P0</span></div>
+      <div class="mission-block">Server-authoritative voting engine. Motions via MCP. Roll call required before first vote. Digital and manual modes. Outcomes computed server-side only — never client-side. Real-time sync via WebSocket/SSE. Configurable terminology per committee.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">VOT-001–004</span><span class="flow-name">Motion CRUD, Vote Recording, Terminology, Roll Call</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">VOT-001</td><td class="req-desc">Motion CRUD from MCP. Fields: text (required), motion by, second, final resolution toggle, drag handle, remove. Multiple motions per item. Final resolution hides non-final with "View All" toggle.</td><td>Empty motion blocks stripped on save. Delete with votes requires confirmation.</td></tr>
+          <tr><td class="req-id">VOT-002</td><td class="req-desc">Votes: Yea(1)/Nay(2)/Abstain(3). Changeable while open. "0"=error. Outcomes computed server-side only. Digital: vote dialog auto-opens on member devices. Manual: MCP operator records per-member.</td><td>No $.computeAction() equivalent. Outcome via server push event.</td></tr>
+          <tr><td class="req-id">VOT-003</td><td class="req-desc">Vote terminology configurable per committee (e.g., "Aye/Nay"). Stored per committee. Migrated from BoardDocs. All surfaces render configured terms — no hardcoded defaults.</td><td>Term values non-empty, max 50 chars.</td></tr>
+          <tr><td class="req-id">VOT-004</td><td class="req-desc">Roll call for VotingBoard/RollCall-flagged members. Required before first vote. Updatable during meeting. PUT /api/meeting/:id/rollcall.</td><td>"Start Vote" errors if no roll call saved. Non-RollCall members excluded.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">VOT-005–007</span><span class="flow-name">Vote Lifecycle, Real-Time Updates, Results Display</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body">
+          <div class="state-machine"><span class="st">idle</span><span class="ar"> ──[start]──▶ </span><span class="st">voting</span><span class="ar"> ──[stop]──▶ </span><span class="st">stopped</span><span class="ar"> ──[finish]──▶ </span><span class="st">finalized</span><span class="ar"> ──[tie-breaker]──▶ </span><span class="st">voting</span><span class="ar"> (round 2)</span></div>
+          <table class="req-table" style="margin-top:10px"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+            <tr><td class="req-id">VOT-005</td><td class="req-desc">Server-validated vote lifecycle. Vote dialog auto-opens/closes on member devices on start/stop events.</td><td>Server validates on start: motion exists, has text, is idle, no other voting motion, roll call completed. Finalized results immutable.</td></tr>
+            <tr><td class="req-id">VOT-006</td><td class="req-desc">WebSocket/SSE for live vote updates. Replaces v1 SignalR 2.4.1. Token refresh during long sessions. Reconnection with message queue.</td><td>Vote events via server-push, not polling. Reconnection tested.</td></tr>
+            <tr><td class="req-id">VOT-007</td><td class="req-desc">Vote results with per-member breakdown. 3 views: admin (MCP), presentation, public. Private item votes stripped server-side before scoreboard payload.</td><td>Override section hidden by default. Configured terminology used throughout.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. POLICY MANAGEMENT -->
+    <div id="policy" class="section">
+      <div class="section-header"><span class="section-number">05</span><span class="section-title">Policy Management</span><span class="section-tag">27 P0 Requirements</span></div>
+      <div class="mission-block">Full policy lifecycle within Book > Section hierarchy. CRUD, status state machine, versioning with track changes, legal references with footnote cascade, cross-references, policy option placeholders, file attachments, 4 policy contexts, move/copy, book/section/nav management.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-001–008</span><span class="flow-name">Policy CRUD, Editing, Locking, Auto-Edit, Context Menu</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">POL-001</td><td class="req-desc">Policy CRUD within Book > Section hierarchy. Create specifying book, section, title, code; appears in nav tree.</td><td>Policy appears in nav tree immediately on save.</td></tr>
+          <tr><td class="req-id">POL-002</td><td class="req-desc">Rich-text body editing with HTML sanitization (DOMPurify). Content round-trips without data loss.</td><td>Content survives save-load cycle without corruption.</td></tr>
+          <tr><td class="req-id">POL-003</td><td class="req-desc">Required field validation: Book, Section, Title. Retired Date required when status=Retired.</td><td>Save blocked with user-visible per-field error messages.</td></tr>
+          <tr><td class="req-id">POL-004</td><td class="req-desc">Document locking (one editor at a time). Lock acquired on edit. Stale locks expire server-side.</td><td>Lock acquired before editor opens. Server-side TTL releases on crash.</td></tr>
+          <tr><td class="req-id">POL-005</td><td class="req-desc">Unsaved changes guard on navigation. Confirmation dialog. No silent data loss.</td><td>Guard fires on all navigation paths including browser back/URL change.</td></tr>
+          <tr><td class="req-id">POL-006</td><td class="req-desc">Duplicate policy with "Copy of" prefix. Nav updates without page reload.</td><td>Duplicate lands in same book/section as original. Nav refreshes immediately.</td></tr>
+          <tr><td class="req-id">POL-007</td><td class="req-desc">Context menu: Duplicate, Delete, Add/Remove from Packet. Delete suppressed on controlled books.</td><td>Delete disabled when book is flagged as controlled.</td></tr>
+          <tr><td class="req-id">POL-008</td><td class="req-desc">Auto-edit mode for new documents (isNewDoc=1). Opens directly in edit mode without extra click.</td><td>New policy enters edit mode immediately on creation.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-020–024</span><span class="flow-name">Policy Status Lifecycle & Validation Gates</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body">
+          <div class="state-machine"><span class="st">Draft(1)</span><span class="ar"> ──▶ </span><span class="st">Adopted(2)</span><span class="ar"> ──▶ </span><span class="st">Published(3)</span><span class="ar"> ──▶ </span><span class="st">Rescinded(4)</span><span class="ar"> / </span><span class="st">Historical(6)</span><span class="ar"> / </span><span class="st">Revised(7)</span><br><span class="ar">Workspace: Draft + Active + Archive + custom statuses</span></div>
+          <table class="req-table" style="margin-top:10px"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+            <tr><td class="req-id">POL-020</td><td class="req-desc">8-value PolicyStatus enum: None(0), Draft(1), Adopted(2), Published(3), Rescinded(4), Review(5), Historical(6), Revised(7).</td><td>All 8 values stored and mapped correctly. "other" maps to Draft.</td></tr>
+            <tr><td class="req-id">POL-021</td><td class="req-desc">Core lifecycle state machine with server-validated transitions. No direct Draft→Historical; Published requires clearing track changes and policy options.</td><td>Invalid transitions rejected. Published state blocks save with unresolved ICE or option placeholders.</td></tr>
+            <tr><td class="req-id">POL-022</td><td class="req-desc">Workspace custom statuses from configurable list + Active + Archive. Archive is workspace-only.</td><td>Custom statuses configurable per org. Archive status not available in Core context.</td></tr>
+            <tr><td class="req-id">POL-023</td><td class="req-desc">Status-dependent validation gates: (a) Active/Retired blocks save with ICE markup; (b) Active blocks save with policy-option placeholders; (c) Active strips shared notes on save.</td><td>All three gates enforced server-side before save completes.</td></tr>
+            <tr><td class="req-id">POL-024</td><td class="req-desc">URL mapping: "other" = Draft status. Bidirectional mapping.</td><td>Unmapped statuses handled gracefully — no errors on unknown values.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-028–030</span><span class="flow-name">Track Changes (Versioning)</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">POL-028</td><td class="req-desc">Track changes (ICE markup: ice-ins, ice-del) enabled only for Draft status.</td><td>Track changes UI disabled for non-Draft policies. ICE markup not editable in Active/Published states.</td></tr>
+          <tr><td class="req-id">POL-029</td><td class="req-desc">Accept/reject individual tracked changes in editor. Changes merge or remove ICE markup.</td><td>Accepting inserts merges text inline. Rejecting removes it. No stale ICE markers remain after action.</td></tr>
+          <tr><td class="req-id">POL-030</td><td class="req-desc">Track change markup blocks save for Active/Retired status. Must accept/reject all before save.</td><td>Save returns error listing unresolved changes if any ICE markup exists in Active/Retired.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-035–039</span><span class="flow-name">Legal References, Cross-References & Footnotes</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">POL-035</td><td class="req-desc">Legal reference CRUD: title (required), URL (optional). URL auto-prefixed with http:// if missing. Empty title silently aborts add.</td><td>References appear in panel below policy body. URLs clickable.</td></tr>
+          <tr><td class="req-id">POL-036</td><td class="req-desc">Drag-to-reorder legal references. Footnote renumbering: all inline [N] markers update to match new order automatically on drop.</td><td>Renumbering happens automatically. No manual action required.</td></tr>
+          <tr><td class="req-id">POL-037</td><td class="req-desc">Footnote deletion cascade: deleting a reference removes all corresponding [N] markers and empty footnote span containers from editor body. Remaining footnotes renumbered.</td><td>No orphaned markers after delete. Renumbering maintains contiguous sequence.</td></tr>
+          <tr><td class="req-id">POL-038</td><td class="req-desc">Cross-reference picker: multi-select modal with Book > Section accordion. "Entire Section" toggle selects all policies in section.</td><td>Multiple policies selectable in single operation.</td></tr>
+          <tr><td class="req-id">POL-039</td><td class="req-desc">Cross-reference display: HTML rendered from server, displayed below policy body. Clicking navigates to referenced policy.</td><td>Cross-references stored as IDs, not pre-rendered HTML.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-045–046</span><span class="flow-name">Policy Option Placeholders</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">POL-045</td><td class="req-desc">Policy option placeholder spans in editor body. Clicking opens selection dialog. Replace mode (single-select) replaces placeholder. Append mode (multi-select) appends selected paragraphs.</td><td>Placeholders render with distinct visual style. Both selection modes function correctly.</td></tr>
+          <tr><td class="req-id">POL-046</td><td class="req-desc">Active policies block save when unresolved policy-option placeholders exist.</td><td>Save blocked with error until all placeholders are resolved or removed.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-050–052</span><span class="flow-name">File Attachments</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">POL-050</td><td class="req-desc">File upload via drag-and-drop (Dropzone). Progress indicator during upload.</td><td>Files appear in attachment list on upload completion.</td></tr>
+          <tr><td class="req-id">POL-051</td><td class="req-desc">Attachment list with drag-to-reorder. FileOrderPublic updated on drop.</td><td>Sort order persisted on drop without manual save.</td></tr>
+          <tr><td class="req-id">POL-052</td><td class="req-desc">Attachment deletion with cascade. No orphan files.</td><td>Deleted attachments removed from storage. No references to missing files.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-054–056</span><span class="flow-name">4 Policy Contexts & Move/Copy</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">POL-054</td><td class="req-desc">4 policy contexts: Core, Workspace, Site, Favorite. Each with distinct behavior and available statuses.</td><td>Context shown in policy nav and editor. Status options vary by context.</td></tr>
+          <tr><td class="req-id">POL-055</td><td class="req-desc">Move/Copy dialog with full picker: context, org, book, status selectors. "Create New…" book name input.</td><td>Policy appears in target location after operation. Source policy unaffected on copy.</td></tr>
+          <tr><td class="req-id">POL-056</td><td class="req-desc">Core context copy-only rule (leaveCopy=1 enforced). Original always preserved in Core.</td><td>Move from Core creates copy at target and leaves original. No destructive moves from Core.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">POL-059–061</span><span class="flow-name">Book CRUD, Section Management, Accordion Nav</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">POL-059</td><td class="req-desc">Policy book CRUD. Managed via Options > Policy Books.</td><td>Books appear in nav tree. Deleting a book requires confirmation.</td></tr>
+          <tr><td class="req-id">POL-060</td><td class="req-desc">Section management within books. Renaming a section updates all policies in that section.</td><td>Section rename cascade confirmed. No policies orphaned on section rename.</td></tr>
+          <tr><td class="req-id">POL-061</td><td class="req-desc">Book > Section accordion nav with empty section pruning. "Featured" section auto-expands.</td><td>Empty sections removed from DOM, not just hidden. Featured section opens on load.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 6. POLICY DISTRIBUTION -->
+    <div id="dist" class="section">
+      <div class="section-header"><span class="section-number">06</span><span class="section-title">Policy Distribution (Subscriber Console)</span><span class="section-tag">DIST-001–005 · 5 P0</span></div>
+      <div class="mission-block">Manage subscriber districts and their policy book connections. Subscriber list, CRUD, full detail form, BD code validation, unsaved changes guard.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">DIST-001–005</span><span class="flow-name">Subscriber Management</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">DIST-001</td><td class="req-desc">Subscriber list with multi-dimensional filtering: service, type, version, assignee, text search. My Districts / All Districts accordion. Case-insensitive search.</td><td>All filter dimensions composable. Accordion sections expand/collapse.</td></tr>
+          <tr><td class="req-id">DIST-002</td><td class="req-desc">Subscriber CRUD. Validates no duplicate names on create.</td><td>Duplicate name check fires before save. Clear error message.</td></tr>
+          <tr><td class="req-id">DIST-003</td><td class="req-desc">Subscriber detail form with 6 sections: Contact, Subscriptions, Instance Info, Notes, Workflow Log. Contact Info in separate dialog.</td><td>All 6 sections render. Workflow log is read-only.</td></tr>
+          <tr><td class="req-id">DIST-004</td><td class="req-desc">BD connection management: bdCode validation (min 3 chars, alphanumeric). Real-time availability check debounced at 500ms. Proper URL parsing (not legacy substring hack).</td><td>3 availability states shown: available (green), taken (red), checking (spinner). Disconnection requires backend intervention.</td></tr>
+          <tr><td class="req-id">DIST-005</td><td class="req-desc">Unsaved changes guard. Confirmation dialog on navigation. Fires on browser back/URL change via beforeunload.</td><td>React state tracking — no legacy DOM getElementById approach.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 7. DOCUMENT LIBRARY & PACKET -->
+    <div id="library" class="section">
+      <div class="section-header"><span class="section-number">07</span><span class="section-title">Document Library & Packet</span><span class="section-tag">13 P0 Requirements</span></div>
+      <div class="mission-block">4 library item types (General, Board, Event, Goal), 3-tier content visibility, goal performance tracking, goal-agenda linking, accordion nav, news CRUD and lifecycle, packet display with block trimming and cross-module navigation.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">LIB-001–005</span><span class="flow-name">Library Item CRUD, 3-Tier Content, Attachments, Nav</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">LIB-001</td><td class="req-desc">4 library item types: General, Board, Event, Goal. Type determines visible fields.</td><td>Type set at creation, immutable. Type-specific required fields validated (Event requires StartDate, Goal requires performanceIndicator).</td></tr>
+          <tr><td class="req-id">LIB-002</td><td class="req-desc">Library item CRUD. Required: Type, Name, ReleaseDate. New items (isNewDoc=true) open in edit mode. Unsaved changes guard on navigation.</td><td>Save blocked with {success: false, errors: [{field, message, code}]} on missing required fields.</td></tr>
+          <tr><td class="req-id">LIB-003</td><td class="req-desc">3-tier content bodies per item: public/admin/executive. Server enforces tier visibility — API omits unauthorized tiers from responses.</td><td>Admin tier requires library_publisher, library_admin, or library_executive. Executive tier requires library_publisher or library_executive. library_admin does NOT have executive access.</td></tr>
+          <tr><td class="req-id">LIB-004</td><td class="req-desc">3-tier file attachments with role-based access. Same tier rules as content bodies. Direct URL to restricted files returns 403.</td><td>Public files accessible to all authenticated + anonymous. Restricted files return 403 on direct URL, not just hidden in UI.</td></tr>
+          <tr><td class="req-id">LIB-005</td><td class="req-desc">Library accordion nav with empty category pruning. Empty sections removed from DOM.</td><td>Empty type accordions not rendered. Content appears in correct type grouping.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">GOAL-001, GOAL-005</span><span class="flow-name">Goal Performance Indicator & Agenda Linking</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">GOAL-001</td><td class="req-desc">Goal-type items include numeric performance indicator (0–100%) as animated color-coded progress bar. Colors: &lt;40% gray, 40–99% yellow, 100% green.</td><td>Non-numeric or out-of-range values rejected with validation error. Bar animates from 0 to value over 1000ms on load.</td></tr>
+          <tr><td class="req-id">GOAL-005</td><td class="req-desc">Attach/detach goals to agenda items via click-to-move UI. Highlight animation on attach. Click toggles attached state.</td><td>Goal appears in agenda item's goals section after attach. Detach removes it. Highlight animation confirms action.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PKT-001–003</span><span class="flow-name">Packet Display, Block Trimming, Cross-Module Navigation</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PKT-001</td><td class="req-desc">Packet page displays featured content grouped by type (meetings, policies, library items, goals) in distinct blocks.</td><td>Each block renders correct content type. Empty blocks hidden.</td></tr>
+          <tr><td class="req-id">PKT-002</td><td class="req-desc">Block trimming: maximum 5 items per block. "Show all N" expansion link for blocks exceeding threshold. Threshold configurable per deployment.</td><td>Trim threshold not hardcoded in client. Items beyond 5 hidden by default. Expansion reveals all with fade-in animation.</td></tr>
+          <tr><td class="req-id">PKT-003</td><td class="req-desc">Cross-module navigation: clicking any packet item navigates to correct module and selects item. Meeting → Meetings tab. Policy → Policies tab. Library item → Library tab.</td><td>All navigation paths confirmed. Target item selected/expanded on arrival.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">NEWS-001–004</span><span class="flow-name">News CRUD, Lifecycle, List, Field Restrictions</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">NEWS-001</td><td class="req-desc">News item CRUD with category/section organization. Rich text body, cross-refs, management refs, attachments.</td><td>News item saved with all fields. Rich text editor functional. Attachments uploadable.</td></tr>
+          <tr><td class="req-id">NEWS-002</td><td class="req-desc">News 2-state lifecycle: Draft ↔ Active. Simple toggle, no retired/archive.</td><td>Status toggle is single action. Active news visible to subscribers.</td></tr>
+          <tr><td class="req-id">NEWS-003</td><td class="req-desc">News list with category dropdown and status tabs. Accordion by section. Category selector filters list.</td><td>Draft and Active tabs load own datasets. Category filter composable with status tab.</td></tr>
+          <tr><td class="req-id">NEWS-004</td><td class="req-desc">News field restrictions via restrictNewsEdits flag. Read-only mode when restricted.</td><td>Fields non-editable when flag is active. No save action available in restricted mode.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 8. SEARCH -->
+    <div id="search" class="section">
+      <div class="section-header"><span class="section-number">08</span><span class="section-title">Search</span><span class="section-tag">SRCH-001–007, 012–013 · 8 P0 — Biggest Functional Gap</span></div>
+      <div class="mission-block">Cross-content-type search across 6 domains. The master PRD flags this as the biggest functional gap in v1. 2-second debounce, META mutual exclusion, content deduplication, stale result guard, console search.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">SRCH-001–007</span><span class="flow-name">District-Side Search</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">SRCH-001</td><td class="req-desc">Search across 6 content types: agenda items, policies, library items, minutes, files, meta. Filter checkboxes per type with type-specific icons.</td><td>All 6 content types searchable. Type filters composable.</td></tr>
+          <tr><td class="req-id">SRCH-002</td><td class="req-desc">2-second debounced search with keystroke reset. Whitespace normalized before query.</td><td>Search fires 2s after last keystroke. Earlier results discarded on new keystroke. Whitespace collapse confirmed.</td></tr>
+          <tr><td class="req-id">SRCH-003</td><td class="req-desc">META search mutual exclusion with other filters. Activating META deactivates all other type filters.</td><td>META filter cannot be combined with other filters. Toggling META clears all other selections.</td></tr>
+          <tr><td class="req-id">SRCH-004</td><td class="req-desc">Content deduplication: admin/exec results removed if parent item already appears in results.</td><td>No duplicate entries for same content item across tiers.</td></tr>
+          <tr><td class="req-id">SRCH-005</td><td class="req-desc">Search result click: full item view in modal with "take me there" navigation link. Navigates to item in its native module.</td><td>Modal shows full item content. Navigation link takes user to item in correct module.</td></tr>
+          <tr><td class="req-id">SRCH-006</td><td class="req-desc">File results previewed in iframe modal.</td><td>File type results open in iframe preview, not download.</td></tr>
+          <tr><td class="req-id">SRCH-007</td><td class="req-desc">Stale result guard: discard results if search context has been invalidated since request was sent.</td><td>Out-of-order results silently discarded. UI never shows stale results.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">SRCH-012–013</span><span class="flow-name">Console (Admin-Side) Search</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">SRCH-012</td><td class="req-desc">Console search across admin content types: policies, news, workspace policies, favorites, attachments, plus META. Same mutual exclusion logic as district-side search.</td><td>All admin content types searchable. META mutual exclusion enforced.</td></tr>
+          <tr><td class="req-id">SRCH-013</td><td class="req-desc">Console search result rendering: type-appropriate display per result.</td><td>Results rendered with correct type icon and metadata per content type.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 9. PUBLIC PORTAL -->
+    <div id="portal" class="section">
+      <div class="section-header"><span class="section-number">09</span><span class="section-title">Public Portal</span><span class="section-tag">15 P0 Requirements</span></div>
+      <div class="mission-block">Citizen-facing portal, no auth required. Zero authenticated UI leakage — server-enforced. WCAG 2.1 AA. Featured landing page, meeting list, public agenda view, released minutes. The v1 "edit buttons in public view" bug must not recur.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PUB-001–007</span><span class="flow-name">Portal Shell</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PUB-001</td><td class="req-desc">/public entry point. No login required. Zero authenticated elements — no edit buttons, right-click menus, keepalive polling, "Launch MCP" or "Edit Minutes" buttons.</td><td>Zero authenticated markup in server response for anonymous requests. Server-side enforcement, not CSS hiding.</td></tr>
+          <tr><td class="req-id">PUB-002</td><td class="req-desc">4-tab navigation: Featured, Meetings, Policies, Library. Agenda tab appears only after meeting selected. No authenticated sub-tabs exposed.</td><td>No dropdown exposes draft/template/my-items/workflow to anonymous users.</td></tr>
+          <tr><td class="req-id">PUB-003</td><td class="req-desc">Governing body selector: public-visibility bodies only. Private bodies excluded server-side. Switching body reloads all tab content.</td><td>Private committee names absent from dropdown entirely.</td></tr>
+          <tr><td class="req-id">PUB-004</td><td class="req-desc">Organization branding: admin-configured logo, title line 1, title line 2. Missing logo falls back to text gracefully.</td><td>No broken image on missing logo.</td></tr>
+          <tr><td class="req-id">PUB-005</td><td class="req-desc">Footer: "Community © [year]" and acceptable use policy link.</td><td>Year is dynamic.</td></tr>
+          <tr><td class="req-id">PUB-006</td><td class="req-desc">No authenticated UI leakage. Server endpoints for anonymous requests must not include admin/executive HTML, edit markup, or authenticated-only buttons. UI-only hiding = security defect.</td><td>Network inspection of anonymous API responses confirms zero admin/executive content in payload.</td></tr>
+          <tr><td class="req-id">PUB-007</td><td class="req-desc">User icon shows "Login" option navigating to auth page. No other user menu items for anonymous users.</td><td>Login link present. No other authenticated menu items visible.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PUB-013–016</span><span class="flow-name">Featured Landing Page</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PUB-013</td><td class="req-desc">Three-column layout: welcome text (~40%), featured meetings card (~40%), featured policies card (~20%). Hamburger menu icon per BDC pattern.</td><td>Layout renders at desktop breakpoint.</td></tr>
+          <tr><td class="req-id">PUB-014</td><td class="req-desc">Welcome section: org heading, subtitle link, description, meeting logistics (schedule, location, public comment instructions), contact info. All from admin config.</td><td>Empty fields degrade gracefully.</td></tr>
+          <tr><td class="req-id">PUB-015</td><td class="req-desc">Featured meetings card: up to N recent/featured meetings with calendar icons, formatted dates, names, governing body labels. Clicking navigates to Meetings tab with meeting selected.</td><td>Only active meetings shown. Navigation and selection confirmed.</td></tr>
+          <tr><td class="req-id">PUB-016</td><td class="req-desc">Featured policies card: featured policies with document icons, policy code, title. Clicking navigates to Policies tab with policy selected.</td><td>Only active/published policies shown.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PUB-031–034</span><span class="flow-name">Public Agenda View</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PUB-031</td><td class="req-desc">Public content display: server must not send admin/executive tier content in anonymous responses.</td><td>Network inspection confirms zero admin/executive content in anonymous API payload.</td></tr>
+          <tr><td class="req-id">PUB-032</td><td class="req-desc">Private item indicators: listed in sidebar with lock icons. Titles visible. Clicking shows "This item is restricted."</td><td>Title visible (citizens know topic being discussed). Content not accessible.</td></tr>
+          <tr><td class="req-id">PUB-033</td><td class="req-desc">Public attachments downloadable. Admin/executive attachments completely invisible — no icon, no URL.</td><td>Admin/exec file URLs return 403 for anonymous.</td></tr>
+          <tr><td class="req-id">PUB-034</td><td class="req-desc">Per-tab agenda search filters items within current meeting. Section headers with no matching items collapse.</td><td>Real-time filtering. Empty sections collapse automatically.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PUB-063–064, PUB-069</span><span class="flow-name">Accessibility & Released Minutes</span><span class="badge bp0">P0</span><span class="badge bsec">Blocker</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PUB-063</td><td class="req-desc">WCAG 2.1 AA: all content reachable via Tab, alt text on all images, ARIA labels on interactive elements, color contrast 4.5:1 normal/3:1 large, no custom keyboard overlay (no textmenu.js recurrence).</td><td>axe-core passes in CI. Screen reader tested with NVDA, VoiceOver, JAWS.</td></tr>
+          <tr><td class="req-id">PUB-064</td><td class="req-desc">Keyboard navigation: Tab through header→tabs→sidebar→detail in logical order. Enter activates. Focus indicators visible. SPA route changes announce page context.</td><td>Full keyboard-only task completion verified. No focus traps.</td></tr>
+          <tr><td class="req-id">PUB-069</td><td class="req-desc">When MinutesReleased=true and meeting is active, "Minutes" link appears on public portal meeting detail. Public-tier content only.</td><td>Link absent until released. Admin/executive minutes excluded from public response.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 10. ADMIN & ACCESS CONTROL -->
+    <div id="access" class="section">
+      <div class="section-header"><span class="section-number">10</span><span class="section-title">Admin & Access Control</span><span class="section-tag">24 P0 Requirements</span></div>
+      <div class="mission-block">Permission-based role model enforced by centralized AuthorizationService. 8 standard role presets. Full user management (CRUD, CSV import, password, activation). Committee CRUD. Drag-and-drop role group assignment. Approval trees. Global site settings. Edition tier enforcement.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">ADM-001–009</span><span class="flow-name">Role Model, Presets & Assignment</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body">
+          <table class="role-table">
+            <thead><tr><th>Permission</th><th>SuperPublisher</th><th>Publisher</th><th>PublisherAdmin</th><th>Executive</th><th>VotingBoard</th><th>Public</th></tr></thead>
+            <tbody>
+              <tr><td>View public content</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+              <tr><td>View admin/staff content</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td><td class="crs">—</td><td class="crs">—</td><td class="crs">—</td></tr>
+              <tr><td>View executive content</td><td class="chk">✓</td><td class="chk">✓</td><td class="crs">—</td><td class="chk">✓</td><td class="crs">—</td><td class="crs">—</td></tr>
+              <tr><td>Create/edit meetings</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td><td class="crs">—</td><td class="crs">—</td><td class="crs">—</td></tr>
+              <tr><td>Agenda CRUD + sorting</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td><td class="crs">—</td><td class="crs">—</td><td class="crs">—</td></tr>
+              <tr><td>Committee/person CRUD</td><td class="chk">✓</td><td class="crs">—</td><td class="crs">—</td><td class="crs">—</td><td class="crs">—</td><td class="crs">—</td></tr>
+              <tr><td>Vote in meetings</td><td class="crs">—</td><td class="crs">—</td><td class="crs">—</td><td class="prt">If board member</td><td class="chk">✓</td><td class="crs">—</td></tr>
+            </tbody>
+          </table>
+          <table class="req-table" style="margin-top:12px"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+            <tr><td class="req-id">ADM-001</td><td class="req-desc">Permission-based role model. Roles = named collections of granular permissions (e.g., meeting:create, agenda:sort, file:manage:executive). Centralized AuthorizationService on every request.</td><td>100% of state-mutating endpoints covered. Zero client-only gates. All 10 preset types expressible as permission sets.</td></tr>
+            <tr><td class="req-id">ADM-002</td><td class="req-desc">8 standard role presets per board: SuperPublisher, Publisher, PublisherAdmin, Executive, VotingBoard, Advisory, StudentVote, Subscriber.</td><td>All 8 presets available. Role assignments migrated from BoardDocs with 100% accuracy.</td></tr>
+            <tr><td class="req-id">ADM-003</td><td class="req-desc">2 specialty role presets: PolicyPublisher (manage admin/exec files for policies), LibraryPublisher (manage admin/exec files for library). Both scoped to their content domains.</td><td>Specialty roles available per board. Permissions scoped correctly to domain.</td></tr>
+            <tr><td class="req-id">ADM-004</td><td class="req-desc">Per-committee role assignment. Same user can be Publisher on Board A and Executive on Board B. Role-committee association stored as structured data.</td><td>Role assignments scoped per committee. Cross-committee role independence confirmed.</td></tr>
+            <tr><td class="req-id">ADM-005</td><td class="req-desc">3-tier document visibility enforced by centralized gate functions (CanReadDoc/CanEditDoc). API responses exclude unauthorized content.</td><td>Server-side enforcement confirmed. UI-only hiding treated as defect.</td></tr>
+            <tr><td class="req-id">ADM-006</td><td class="req-desc">Role assignment UI: people list with search. Drag-and-drop users into role groups. Remove by dragging back to people list. Groups correspond to role types.</td><td>Drag-and-drop functional. Assignment persists on save. Search filters people list.</td></tr>
+            <tr><td class="req-id">ADM-007</td><td class="req-desc">Approval tree management: create named approval trees per committee. Add/remove members via drag-and-drop. Serialized as structured JSON (not BD's ~~~ delimited format). At least 1 member required.</td><td>Trees saved as JSON. Validation errors shown before save. Non-empty name required.</td></tr>
+            <tr><td class="req-id">ADM-008</td><td class="req-desc">Custom role definitions: orgs can create custom roles by selecting granular permissions. Custom roles appear alongside preset roles in assignment UIs.</td><td>Custom roles available for assignment. Permissions selectable from full granular list.</td></tr>
+            <tr><td class="req-id">ADM-009</td><td class="req-desc">Role assignment audit trail: every role grant/revoke logged with who changed it, when, which user, which role, which committee. Viewable in admin panel.</td><td>Audit log entries confirmed for all role changes. Viewable by super admins.</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">ADM-011–017, 019–021</span><span class="flow-name">User Management</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">ADM-011</td><td class="req-desc">User CRUD: firstName, lastName, username (auto-suggestion: first[0]+middle[0]+last), email, status. Profile image upload.</td><td>Username auto-suggestion fires on name entry. Create/edit/delete all functional.</td></tr>
+          <tr><td class="req-id">ADM-012</td><td class="req-desc">Username uniqueness validation server-side at 3+ characters (fixes BD's 5-char gap). Case-insensitive.</td><td>Clear error if username taken. Check fires at 3 chars.</td></tr>
+          <tr><td class="req-id">ADM-013</td><td class="req-desc">RFC-compliant email validation on create, update, and import. Server-side enforcement.</td><td>Invalid emails rejected at all three operations.</td></tr>
+          <tr><td class="req-id">ADM-014</td><td class="req-desc">CSV bulk user import. Columns: FirstName, MiddleInitial, LastName, Username, Email. No password column — send password setup invitation. Preview table before commit.</td><td>Import success rate &gt;99% for valid rows. Preview shown before commit.</td></tr>
+          <tr><td class="req-id">ADM-015</td><td class="req-desc">Import error handling with retry. Failed rows shown inline with specific error messages. Failed rows editable for correction and retry without re-upload.</td><td>Successful rows marked with checkmark. Failed rows individually correctable.</td></tr>
+          <tr><td class="req-id">ADM-016</td><td class="req-desc">Token-based email password reset. Password strength validation (min length, require numbers, expiration). Zero plaintext passwords in storage, transmission, or import.</td><td>Plaintext passwords confirmed absent at all three locations.</td></tr>
+          <tr><td class="req-id">ADM-017</td><td class="req-desc">User activation/deactivation. Toggle active/inactive without deletion. Deactivated users blocked from login. Data retained for audit.</td><td>Deactivated users cannot log in. User data and audit trail preserved.</td></tr>
+          <tr><td class="req-id">ADM-019</td><td class="req-desc">User image management: upload (drag-and-drop or file picker), delete existing image. Displayed in user list and profile.</td><td>Image upload and delete functional. Displayed in both contexts.</td></tr>
+          <tr><td class="req-id">ADM-020</td><td class="req-desc">User soft-delete with 30-day retention. Restore button in admin panel. Restored user retains original role assignments.</td><td>Restore functional within 30 days. Role assignments preserved.</td></tr>
+          <tr><td class="req-id">ADM-021</td><td class="req-desc">Guest user restrictions: visually distinguished in people list. Editing operations blocked for guest users.</td><td>Guest users have CSS class/badge distinction. Edit operations return 403 for guests.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">ADM-022–025, ADM-028</span><span class="flow-name">Committee Management</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">ADM-022</td><td class="req-desc">Board/committee list: left sidebar with all governing bodies. Visual distinction between Board and Committee types (different icons). Current selection highlighted.</td><td>Board vs Committee icons consistent. Selection state persists during tab navigation.</td></tr>
+          <tr><td class="req-id">ADM-023</td><td class="req-desc">Board/committee CRUD. Create: name max 45 chars. Rename: inline editing (Enter save, Escape cancel). Delete: confirmation dialog. Only one new committee allowed at a time.</td><td>Blank names rejected after trim. One-at-a-time creation enforced.</td></tr>
+          <tr><td class="req-id">ADM-024</td><td class="req-desc">Edition-gated committee limits. Non-Plus subscribers: server-side enforcement of 1-committee limit. Clear error message when limit reached.</td><td>API returns error (not just UI block) when limit exceeded.</td></tr>
+          <tr><td class="req-id">ADM-025</td><td class="req-desc">Board type (Board/Committee dropdown) and visibility (Public/Private dropdown). Saved per committee.</td><td>Private committees excluded from public portal governing body selector.</td></tr>
+          <tr><td class="req-id">ADM-028</td><td class="req-desc">Unsaved changes guard for committee settings. Confirmation dialog on tab switch and committee list selection change.</td><td>Guard fires on all tab switches and list selections with unsaved changes.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">ADM-054–057, 060–061, 064–066</span><span class="flow-name">Library Settings, Per-Committee Tabs, Edition Tiers</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">ADM-054</td><td class="req-desc">Library content area toggles: Administrative Content and Executive Content enable/disable checkboxes. When disabled, respective tiers hidden across library.</td><td>Disabling a tier hides it across all library items globally.</td></tr>
+          <tr><td class="req-id">ADM-055</td><td class="req-desc">Library workflow history visibility: 4 checkboxes — Show to Public, Show to Admin, Show to Executive, Show when Printing. Independent controls.</td><td>Each checkbox controls visibility for its audience independently.</td></tr>
+          <tr><td class="req-id">ADM-056</td><td class="req-desc">Committee Setup tab: Group Type (Board/Committee), Visibility (Public/Private). Changes apply to selected governing body only.</td><td>Changes scoped to selected committee. Global settings unaffected.</td></tr>
+          <tr><td class="req-id">ADM-057</td><td class="req-desc">User Access tab: per-committee role group management. Same drag-and-drop UX as global role assignment. Users can belong to different roles on different committees.</td><td>Committee-level role assignments independent of other committees.</td></tr>
+          <tr><td class="req-id">ADM-060</td><td class="req-desc">Workflow tab: per-committee flags — AllowAdminViewDraftItems, AllowExecViewDraft, AllowAdminSubmitItems. Each as checkbox.</td><td>Flags gate conditional access per BD documented behavior.</td></tr>
+          <tr><td class="req-id">ADM-061</td><td class="req-desc">Approval Trees tab: per-committee approval tree configuration. Same tree management UX as ADM-007. Hidden when edition = LT.</td><td>Trees saved per committee. LT edition hides this tab.</td></tr>
+          <tr><td class="req-id">ADM-064</td><td class="req-desc">Edition tier enforcement: Plus, LT, PL, Standard. Tier stored at org level. Server-side API enforcement (403 for tier-gated features) + client-side UI hiding.</td><td>API returns 403 for features above org tier. Both enforcement layers active.</td></tr>
+          <tr><td class="req-id">ADM-065</td><td class="req-desc">Plus: multi-committee. Without Plus, creating more than 1 committee returns an error. UI hides "add committee" button when at limit.</td><td>Server-side limit enforced. UI button hidden at limit.</td></tr>
+          <tr><td class="req-id">ADM-066</td><td class="req-desc">LT: feature hiding. LT hides Approval Trees tab, Email tab, MCP tab, voting/moderator groups, library tab, annotations tab. Both hidden in UI and blocked at API level.</td><td>LT features blocked at API level — not just hidden in UI.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 11. VIDEO INTEGRATION -->
+    <div id="video" class="section">
+      <div class="section-header"><span class="section-number">11</span><span class="section-title">Video Integration</span><span class="section-tag">VID-001–005 · 5 P0</span></div>
+      <div class="mission-block">Support 3 video providers (YouTube, Vimeo, Swagit) via unified adapter pattern. Per-agenda-item timestamps. Non-modal draggable video dialog. Publisher vs non-publisher UI differentiation. Auto-save on dialog close.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">VID-001–005</span><span class="flow-name">Video Provider, Timestamps, Dialog, UI Differentiation, Auto-Save</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">VID-001</td><td class="req-desc">3 video services: YouTube (iframe + start param), Vimeo (#t fragment), Swagit (client/ref/seq triple or direct link fallback). Unified adapter pattern: one interface, three implementations. Global service setting in admin (None/YouTube/Vimeo/Swagit).</td><td>Adding new provider requires only new adapter implementation — zero changes to dialog component. E2E tests per provider.</td></tr>
+          <tr><td class="req-id">VID-002</td><td class="req-desc">Per-agenda-item timestamps (videoHours, videoMinutes, videoSeconds). All-zero = start of video. Clicking item plays from that position. "Edit Video" button visible to publishers on meeting detail panel.</td><td>Seek-to-position within 2 seconds of target. Button hidden when videoType=None. Button disabled for archived meetings.</td></tr>
+          <tr><td class="req-id">VID-003</td><td class="req-desc">Video dialog: non-modal, draggable. Shows video embed + agenda list with timestamp controls. Draggable so user can reposition while editing minutes or other panels.</td><td>Dialog repositionable without losing state. Works while other panels are active.</td></tr>
+          <tr><td class="req-id">VID-004</td><td class="req-desc">Publisher vs non-publisher UI differentiation. Publishers see editable hour/minute/second input fields + "view" link per item. Non-publishers see clickable item row that plays from timestamp on hover.</td><td>Editable fields only appear for publisher/publisherAdmin roles. Read-only play behavior for all other roles.</td></tr>
+          <tr><td class="req-id">VID-005</td><td class="req-desc">Auto-save video info on dialog close (publishers only). Zero data loss on dialog close.</td><td>E2E test: edit timestamp → close dialog → reopen → verify persisted. No manual save required.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 12. PLATFORM & SECURITY -->
+    <div id="platform" class="section">
+      <div class="section-header"><span class="section-number">12</span><span class="section-title">Platform & Security</span><span class="section-tag">5 P0 Requirements — Foundational</span></div>
+      <div class="mission-block">Non-negotiable for the product to be shippable. Security baseline, authentication, audit logging, real-time transport, WCAG in CI. These apply across all domains.</div>
+
+      <div class="flow-card open">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PLT-AUTH</span><span class="flow-name">Authentication</span><span class="badge bp0">P0</span><span class="badge bsec">Blocker</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">ADM-069</td><td class="req-desc">Username/password with bcrypt/argon2. SAML SSO (SP-initiated + IdP-initiated). OAuth 2.0/OIDC with PKCE. Short-lived access tokens (15 min), refresh token rotation (7 day), HttpOnly cookie storage.</td><td>Zero plaintext passwords in any import, API, or storage path. Expired session triggers graceful save + redirect.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PLT-SEC</span><span class="flow-name">Security Baseline</span><span class="badge bp0">P0</span><span class="badge bsec">Blocker</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PLT-SEC</td><td class="req-desc">CSRF on all state-changing endpoints. Parameterized DB queries. DOMPurify on all user content. No secrets in code. Rate-limited login. Secret scanning in CI.</td><td>Security review passing. No SQL injection vectors. No XSS via content.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PLT-AUDIT</span><span class="flow-name">Audit Logging</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PLT-AUDIT</td><td class="req-desc">Audit log: all auth attempts (success/failure, IP, timestamp, user agent), role/permission changes, meeting CRUD, agenda/minutes publish, all minutes status transitions, all admin settings changes. Alert on 5+ failures from same IP.</td><td>100% config change coverage. Immutable records. Visible to super admins.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PLT-RT</span><span class="flow-name">Real-Time Transport & Locking Architecture</span><span class="badge bp0">P0</span><span class="badge bcrit">Critical</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PLT-RT</td><td class="req-desc">WebSocket/SSE for live meeting state. Token refresh during long sessions. Reconnection with message queue. Cache TTL ≠ lock TTL (MAP-16461 critical fix). emoveLock typo fixed across all editors.</td><td>Server-push confirmed for vote events. Lock refresh does not clear lock. All lock exit paths integration-tested. No orphaned locks on crash.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-header" onclick="tog(this)"><span class="flow-id">PLT-WCAG</span><span class="flow-name">WCAG 2.1 AA in CI</span><span class="badge bp0">P0</span><span class="chevron">▶</span></div>
+        <div class="flow-body"><table class="req-table"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance Criteria</th></tr></thead><tbody>
+          <tr><td class="req-id">PLT-WCAG</td><td class="req-desc">axe-core automated accessibility testing in CI — enabled, not disabled. Mobile-responsive: read-only on phones, editor on tablets minimum. SPA route changes announce page context to assistive technology.</td><td>axe-core passes in CI. Contrast 4.5:1 normal, 3:1 large. Tested with NVDA/VoiceOver/JAWS on all public portal paths.</td></tr>
+        </tbody></table></div>
+      </div>
+
+      <div class="footnote">
+        <span>Community V2 · Complete P0 Requirements · Sourced from Master PRD + All Feature PRDs · April 2026</span>
+        <span>137 P0 requirements across 12 domains</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function show(id, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+    document.getElementById(id).classList.add('visible');
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    if (el) { el.classList.add('active'); }
+    else {
+      document.querySelectorAll('.sidebar-link').forEach(l => {
+        const oc = l.getAttribute('onclick') || '';
+        if (oc.includes("'" + id + "'")) l.classList.add('active');
+      });
+    }
+    try { document.querySelector('.main').scrollTo(0,0); } catch(e) { window.scrollTo(0,0); }
+  }
+  function tog(h) { h.closest('.flow-card').classList.toggle('open'); }
+</script>
+</body>
+</html>
